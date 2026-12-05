@@ -17,13 +17,25 @@ Download: [PostBud.zip from the latest release](https://github.com/barbro66/Post
 
 - A Mac with Apple silicon (M1 or later) and macOS 15 or later. Free translation needs macOS 26 or later
 - MitID on your phone
-- For email delivery, Apple Mail set up on the Mac. If you don't use Apple Mail, choose "Save to a folder" instead
+- For email delivery, Apple Mail set up on the Mac with an account that can send (see below). If you don't use Apple Mail, choose "Save to a folder" instead
 - For translation with Claude (optional), an Anthropic API key with some credit
 
 ## Install
 
 1. Unzip and drag PostBud into your Applications folder.
 2. The app is not notarised by Apple, so macOS blocks it the first time. Double-click it once and click Done, then go to System Settings > Privacy & Security, scroll down and click "Open Anyway" next to PostBud.
+
+## Email goes through Apple Mail
+
+PostBud has no mail server of its own. To email a letter, it asks Apple Mail on the same Mac to send it, from whichever account Mail uses by default. So for email delivery:
+
+- Mail must be set up with an account that can send, such as iCloud, Gmail, Outlook or your work account. You can add one in Mail under Mail > Add Account.
+- The letter is sent from that account, so it also appears in that account's Sent folder.
+- Mail opens in the background when a letter is sent, if it isn't open already.
+- The first time, macOS asks whether PostBud may control Mail. Click OK. If you clicked Don't Allow, turn it on again in System Settings > Privacy & Security > Automation > PostBud.
+- If Mail can't send, for example because the account needs its password again, the letter stays unsent. PostBud tries again at the next check and writes the failure in its log.
+
+If you would rather not involve Mail, choose "Save to a folder". Each letter then goes into its own subfolder and you get a notification.
 
 ## Set up
 
