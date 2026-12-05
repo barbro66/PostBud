@@ -51,7 +51,7 @@ sub notify {
 	my ($title, $subtitle) = @_;
 	my $note = "display notification " . applescript_str($title) .
 		" with title \"PostBud\" subtitle " . applescript_str($subtitle);
-	if (open my $osa, '|-', 'osascript', '-') { binmode $osa, ':utf8'; print $osa $note; close $osa }
+	if (open my $osa, '|-', 'sh', '-c', 'exec osascript - >/dev/null') { binmode $osa, ':utf8'; print $osa $note; close $osa }
 }
 
 # Stores one letter, translates it if asked, and mails it (or notifies).
@@ -117,7 +117,7 @@ sub deliver {
 		"tell m\nmake new to recipient at end of to recipients with properties {address:" . applescript_str($TO) . "}\n";
 	$as .= "make new attachment with properties {file name:(POSIX file " . applescript_str($_) . ")} at after the last paragraph\n" for @files;
 	$as .= "end tell\ndelay 2\nsend m\nend tell\n";
-	open my $osa, '|-', 'osascript', '-' or die "osascript: $!";
+	open my $osa, '|-', 'sh', '-c', 'exec osascript - >/dev/null' or die "osascript: $!";
 	binmode $osa, ':utf8';
 	print $osa $as;
 	unless (close $osa) { log_msg("mail failed for $a{id}"); return 0 }

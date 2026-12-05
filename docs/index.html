@@ -25,12 +25,12 @@
 <body>
 <main>
 <h1>PostBud</h1>
-<p>A small Mac app that checks your Danish digital post twice a day and emails each new letter to you, with the documents attached. It reads e-Boks (banks, insurers, employers) and Digital Post (your kommune, Skat and other public authorities), and can translate letters out of Danish.</p>
+<p>A small Mac app that checks your Danish digital post twice a day, or as often as every hour, and emails each new letter to you with the documents attached. It reads e-Boks (banks, insurers, employers) and Digital Post (your kommune, Skat and other public authorities), and can translate letters out of Danish, for free on the Mac or with Claude.</p>
 
 <a class="download" href="https://github.com/barbro66/PostBud/releases/latest/download/PostBud.zip">Download PostBud for Mac</a>
-<p class="small">Apple silicon Mac, macOS 14 or later. Free and unofficial.</p>
+<p class="small">Apple silicon Mac, macOS 15 or later. Free and unofficial.</p>
 
-<p><img class="shot" src="screenshot.png" width="520" alt="PostBud's settings window: CPR number, e-Boks mobile password, email delivery, translation into English, and the twice-daily check switched on"></p>
+<p><img class="shot" src="screenshot.png" width="520" alt="PostBud's settings window: CPR number, e-Boks mobile password, email delivery, free on-device translation into English, and the check schedule"></p>
 
 <h2>Getting started</h2>
 <ol>
@@ -38,10 +38,10 @@
   <li>Enter your CPR number and your e-Boks mobile password (the e-Boks app password, not MitID), and choose email or a folder.</li>
   <li>Click "Log in with MitID" and approve on your phone, then click "Turn on".</li>
 </ol>
-<p>Checks run at 07:47 and 17:47 while you are logged in to the Mac. The first check sends Digital Post letters from the last two weeks; after that you get only new letters.</p>
+<p>Checks run at 07:47 and 17:47, or every 6, 3 or 1 hours if you choose, while you are logged in to the Mac. The first check sends Digital Post letters from the last two weeks; after that you get only new letters.</p>
 
 <h2>What it does with your details</h2>
-<p>Your CPR number, password and Digital Post login stay on your Mac, in the Keychain and in PostBud's own folder. Letters go only to you, and to Anthropic if you switch translation on. Reading Digital Post this way does not mark letters as read.</p>
+<p>Your CPR number, password and Digital Post login stay on your Mac, in the Keychain and in PostBud's own folder. Letters go only to you. Free translation happens on the Mac; only if you choose Claude are letters sent to Anthropic to translate. Reading Digital Post this way does not mark letters as read.</p>
 
 <h2>Caveats</h2>
 <p>PostBud uses the same login as the e-Boks mobile app, through the open-source <a href="https://github.com/dk/Net-Eboks">Net-Eboks</a> tool. It is not made or supported by e-Boks, Digitaliseringsstyrelsen or mit.dk, and it may stop working when they change their login. You still have the duty to read your Digital Post, so check borger.dk or the Digital Post app if PostBud has been quiet for a while.</p>

@@ -1,13 +1,13 @@
 # PostBud
 
-PostBud is a small Mac app that checks your Danish digital post twice a day (07:47 and 17:47) and emails each new letter to you with the documents attached, or saves it to a folder. It reads both places Danish mail arrives:
+PostBud is a small Mac app that checks your Danish digital post twice a day (07:47 and 17:47), or as often as every hour, and emails each new letter to you with the documents attached, or saves it to a folder. It reads both places Danish mail arrives:
 
 - e-Boks, for post from companies such as banks, insurers and employers
 - Digital Post, for post from public authorities such as your kommune, Skat or Udbetaling Danmark
 
-It can also translate letters from Danish into another language.
+It can also translate letters from Danish into another language, for free on the Mac or with Claude.
 
-<img src="docs/screenshot.png" width="520" alt="PostBud's settings window: CPR number, e-Boks mobile password, email delivery, translation into English, and the twice-daily check switched on">
+<img src="docs/screenshot.png" width="520" alt="PostBud's settings window: CPR number, e-Boks mobile password, email delivery, free on-device translation into English, and the check schedule">
 
 PostBud is unofficial. It uses the same login and interfaces as the e-Boks mobile app, through the open-source [Net-Eboks](https://github.com/dk/Net-Eboks) tool, so it may stop working if e-Boks, Digital Post or MitID change their login.
 
@@ -15,10 +15,10 @@ Download: [PostBud.zip from the latest release](https://github.com/barbro66/Post
 
 ## What you need
 
-- A Mac with Apple silicon (M1 or later) and macOS 14 or later
+- A Mac with Apple silicon (M1 or later) and macOS 15 or later. Free translation needs macOS 26 or later
 - MitID on your phone
 - For email delivery, Apple Mail set up on the Mac. If you don't use Apple Mail, choose "Save to a folder" instead
-- For translation (optional), an Anthropic API key with some credit
+- For translation with Claude (optional), an Anthropic API key with some credit
 
 ## Install
 
@@ -34,17 +34,23 @@ This takes about five minutes.
 3. Click "Log in with MitID" and approve in the MitID app. PostBud is then registered as a device on your e-Boks account (you can see it on e-boks.dk under Menu > Mobiladgang > Aktiverede enheder), and it keeps your Digital Post login on the Mac.
 4. Click "Turn on". macOS asks whether PostBud may control Mail: click OK. With email delivery you get a "PostBud is set up" email.
 
+Under "Check" you can choose twice a day, every 6 hours, every 3 hours or every hour.
+
 The first check marks your existing e-Boks post as already seen, and sends Digital Post letters from the last 14 days. After that you only get new letters. The Mac must be logged in for the checks to run; if it is asleep at check time, the check runs when it wakes. The first time a check runs, macOS may ask whether PostBud may use its Keychain items. Enter your Mac password and click "Always Allow".
 
 ## Translation
 
-Under "Translate into", choose a language. Each new letter is then sent to Claude (Anthropic) for translation, and you get a translated PDF next to each original, with the subject line translated too. The Danish original remains the authoritative version.
+Under "Translate into", choose a language, then choose a translator.
 
-This needs your own Anthropic API key, which is separate from a Claude subscription. Create one at platform.claude.com under Settings > API keys, add a little credit under Settings > Billing, then paste the key into PostBud and click Test. A typical letter costs well under one krone to translate.
+"Apple, on this Mac" is free. Letters are translated on the Mac by Apple's own translation, so they never leave it. Scanned letters are read with macOS text recognition first. It needs macOS 26 or later and covers about 20 languages, including English, German, Ukrainian, Arabic, Polish, Turkish, Spanish and Chinese. The first time, PostBud asks you to download the language. The wording is plainer than Claude's, and tables lose their layout.
+
+"Claude" gives better translations of official wording and covers more languages, such as Somali, Tigrinya, Persian and Urdu. It needs your own Anthropic API key, which is separate from a Claude subscription. Create one at platform.claude.com under Settings > API keys, add a little credit under Settings > Billing, then paste the key into PostBud and click Test. A typical letter costs well under one krone.
+
+Either way you get a translated PDF next to each original, with the subject line translated too. The Danish original remains the authoritative version.
 
 ## Privacy
 
-Your CPR number, e-Boks password and API key are stored in the Mac's Keychain. The Digital Post login is stored in `~/Library/Application Support/PostBud/digitalpost.json`, readable only by you; anyone with that file can read your Digital Post. Letters go only to you, and to Anthropic if translation is on. Nothing is sent to the author of PostBud.
+Your CPR number, e-Boks password and API key are stored in the Mac's Keychain. The Digital Post login is stored in `~/Library/Application Support/PostBud/digitalpost.json`, readable only by you; anyone with that file can read your Digital Post. Letters go only to you, and to Anthropic if you translate with Claude. Nothing is sent to the author of PostBud.
 
 Reading Digital Post this way does not mark letters as read on borger.dk or mit.dk.
 

@@ -55,6 +55,7 @@ enum Keychain {
 }
 
 enum Delivery: String { case mail, folder }
+enum TranslatorEngine: String { case apple, claude }
 
 enum Settings {
     static var delivery: Delivery {
@@ -75,6 +76,16 @@ enum Settings {
     static var translateTo: String {
         get { UserDefaults.standard.string(forKey: "translateTo") ?? "" }
         set { UserDefaults.standard.set(newValue, forKey: "translateTo") }
+    }
+    /// Which translator to use: Apple's on-device translation (free) or Claude (API key).
+    static var translator: TranslatorEngine {
+        get { TranslatorEngine(rawValue: UserDefaults.standard.string(forKey: "translator") ?? "") ?? .apple }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: "translator") }
+    }
+    /// Hours between checks; 0 means twice a day at 07:47 and 17:47.
+    static var checkEvery: Int {
+        get { UserDefaults.standard.integer(forKey: "checkEvery") }
+        set { UserDefaults.standard.set(newValue, forKey: "checkEvery") }
     }
     static var email: String {
         get { UserDefaults.standard.string(forKey: "email") ?? "" }
@@ -157,6 +168,29 @@ enum Schedule {
     static var needsApproval: Bool { false }
     static var status: String { isOn ? "on (\(plist.path))" : "off" }
 
+    /// launchd start times for the chosen frequency, always at minute 47.
+    static var calendar: [[String: Int]] {
+        let n = Settings.checkEvery
+        if n <= 0 { return [["Hour": 7, "Minute": 47], ["Hour": 17, "Minute": 47]] }
+        if n == 1 { return [["Minute": 47]] }
+        return stride(from: 0, to: 24, by: n).map { ["Hour": $0, "Minute": 47] }
+    }
+
+    static var describe: String {
+        switch Settings.checkEvery {
+        case ...0: return "07:47 and 17:47"
+        case 1: return "every hour, at :47"
+        default: return "every \(Settings.checkEvery) hours, at :47"
+        }
+    }
+    static var describeDanish: String {
+        switch Settings.checkEvery {
+        case ...0: return "kl. 7.47 og 17.47"
+        case 1: return "hver time"
+        default: return "hver \(Settings.checkEvery). time"
+        }
+    }
+
     static func enable() throws {
         try? legacy.unregister()
         guard let exe = Bundle.main.executablePath else {
@@ -165,7 +199,7 @@ enum Schedule {
         let dict: [String: Any] = [
             "Label": label,
             "ProgramArguments": [exe, "--run"],
-            "StartCalendarInterval": [["Hour": 7, "Minute": 47], ["Hour": 17, "Minute": 47]],
+            "StartCalendarInterval": calendar,
             "ProcessType": "Background",
         ]
         try FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -204,7 +238,7 @@ enum Mailer {
         func q(_ s: String) -> String {
             "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
-        let body = "PostBud er sat op. Ny post fra e-Boks og Digital Post bliver sendt til denne adresse kl. 7.47 og 17.47.\n\nPostBud is set up. New post from e-Boks and Digital Post will be sent to this address at 07:47 and 17:47."
+        let body = "PostBud er sat op. Ny post fra e-Boks og Digital Post bliver sendt til denne adresse \(Schedule.describeDanish).\n\nPostBud is set up. New post from e-Boks and Digital Post will be sent to this address \(Settings.checkEvery > 0 ? Schedule.describe : "at " + Schedule.describe)."
         let src = """
         tell application "Mail"
             set m to make new outgoing message with properties {subject:"PostBud is set up", content:\(q(body)), visible:false}

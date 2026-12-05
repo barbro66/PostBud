@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var busy = false
     @State private var message: String?
     @State private var scheduleOn = Schedule.isOn
+    @State private var checkEvery = Settings.checkEvery
     @State private var logTail = Job.lastLogLines()
 
     private var detailsValid: Bool {
@@ -87,11 +88,11 @@ struct ContentView: View {
                 .padding(6)
             }
 
-            GroupBox(label: Label("3. Check twice a day", systemImage: "clock")) {
+            GroupBox(label: Label("3. Check for new post", systemImage: "clock")) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         if scheduleOn {
-                            Label("On: 07:47 and 17:47", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                            Label("On: \(Schedule.describe)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                         } else {
                             Text(delivery == .mail ? "Emails each new letter with its documents attached."
                                                    : "Saves each new letter to your folder.")
@@ -104,6 +105,19 @@ struct ContentView: View {
                         } else {
                             Button("Turn on") { turnOn() }
                                 .buttonStyle(.borderedProminent).disabled(!activated || !detailsValid || busy)
+                        }
+                    }
+                    Picker("Check", selection: $checkEvery) {
+                        Text("Twice a day (07:47 and 17:47)").tag(0)
+                        Text("Every 6 hours").tag(6)
+                        Text("Every 3 hours").tag(3)
+                        Text("Every hour").tag(1)
+                    }
+                    .fixedSize()
+                    .onChange(of: checkEvery) {
+                        Settings.checkEvery = checkEvery
+                        if scheduleOn {
+                            do { try Schedule.enable() } catch { message = "Could not change the schedule: \(error.localizedDescription)" }
                         }
                     }
                     if !logTail.isEmpty {
@@ -156,7 +170,7 @@ struct ContentView: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
             VStack(alignment: .leading) {
                 Text("PostBud").font(.title2).bold()
-                Text("Your e-Boks post, delivered to your Mac.").foregroundStyle(.secondary)
+                Text("Your e-Boks and Digital Post, delivered to your Mac.").foregroundStyle(.secondary)
             }
         }
     }

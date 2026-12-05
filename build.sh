@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 APP=build/PostBud.app
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/perl" "$APP/Contents/Library/LaunchAgents"
-swiftc -O -parse-as-library -target arm64-apple-macos14 -o "$APP/Contents/MacOS/PostBud" Sources/*.swift \
-  -framework SwiftUI -framework WebKit -framework ServiceManagement
+swiftc -O -parse-as-library -target arm64-apple-macos15 -o "$APP/Contents/MacOS/PostBud" Sources/*.swift \
+  -framework SwiftUI -framework WebKit -framework ServiceManagement -framework Translation -framework Vision -framework PDFKit
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/LaunchAgents/*.plist "$APP/Contents/Library/LaunchAgents/"
 cp -R Resources/perl/. "$APP/Contents/Resources/perl/"
