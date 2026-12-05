@@ -1,0 +1,72 @@
+# PostBud
+
+PostBud is a small Mac app that checks your Danish digital post twice a day (07:47 and 17:47) and emails each new letter to you with the documents attached, or saves it to a folder. It reads both places Danish mail arrives:
+
+- e-Boks, for post from companies such as banks, insurers and employers
+- Digital Post, for post from public authorities such as your kommune, Skat or Udbetaling Danmark
+
+It can also translate letters from Danish into another language.
+
+PostBud is unofficial. It uses the same login and interfaces as the e-Boks mobile app, through the open-source [Net-Eboks](https://github.com/dk/Net-Eboks) tool, so it may stop working if e-Boks, Digital Post or MitID change their login.
+
+Download: [PostBud.zip from the latest release](https://github.com/barbro66/PostBud/releases/latest/download/PostBud.zip). There is also a short page at [barbro66.github.io/PostBud](https://barbro66.github.io/PostBud/).
+
+## What you need
+
+- A Mac with Apple silicon (M1 or later) and macOS 14 or later
+- MitID on your phone
+- For email delivery, Apple Mail set up on the Mac. If you don't use Apple Mail, choose "Save to a folder" instead
+- For translation (optional), an Anthropic API key with some credit
+
+## Install
+
+1. Unzip and drag PostBud into your Applications folder.
+2. The app is not notarised by Apple, so macOS blocks it the first time. Double-click it once and click Done, then go to System Settings > Privacy & Security, scroll down and click "Open Anyway" next to PostBud.
+
+## Set up
+
+This takes about five minutes.
+
+1. Enter your CPR number and your e-Boks mobile password. This is the password for the e-Boks app, not your MitID. If you don't have one, click "Don't have one? Create it…" and follow the steps.
+2. Choose "Email it to me" and enter your address, or "Save to a folder".
+3. Click "Log in with MitID" and approve in the MitID app. PostBud is then registered as a device on your e-Boks account (you can see it on e-boks.dk under Menu > Mobiladgang > Aktiverede enheder), and it keeps your Digital Post login on the Mac.
+4. Click "Turn on". macOS asks whether PostBud may control Mail: click OK. With email delivery you get a "PostBud is set up" email.
+
+The first check marks your existing e-Boks post as already seen, and sends Digital Post letters from the last 14 days. After that you only get new letters. The Mac must be logged in for the checks to run; if it is asleep at check time, the check runs when it wakes. The first time a check runs, macOS may ask whether PostBud may use its Keychain items. Enter your Mac password and click "Always Allow".
+
+## Translation
+
+Under "Translate into", choose a language. Each new letter is then sent to Claude (Anthropic) for translation, and you get a translated PDF next to each original, with the subject line translated too. The Danish original remains the authoritative version.
+
+This needs your own Anthropic API key, which is separate from a Claude subscription. Create one at platform.claude.com under Settings > API keys, add a little credit under Settings > Billing, then paste the key into PostBud and click Test. A typical letter costs well under one krone to translate.
+
+## Privacy
+
+Your CPR number, e-Boks password and API key are stored in the Mac's Keychain. The Digital Post login is stored in `~/Library/Application Support/PostBud/digitalpost.json`, readable only by you; anyone with that file can read your Digital Post. Letters go only to you, and to Anthropic if translation is on. Nothing is sent to the author of PostBud.
+
+Reading Digital Post this way does not mark letters as read on borger.dk or mit.dk.
+
+## Problems
+
+- Click "Check now" to test, and "Open log" to see what happened.
+- If the Digital Post login expires, PostBud shows a notification. Click "Connect again" and log in with MitID.
+- If the MitID login stops part-way, NemLog-in may be refusing connections for a while. Wait an hour and try again.
+- If the login window doesn't start, something else may be using port 9999. Restart the Mac and try again.
+- To stop, click "Turn off". To remove PostBud's access completely, also remove the device on e-boks.dk under Menu > Mobiladgang and delete the PostBud folder in `~/Library/Application Support`.
+
+## Building from source
+
+You need Xcode's command-line tools and the Perl modules Net::Eboks needs, installed with local::lib in `~/perl5` (for example `cpanm --local-lib ~/perl5 Net::Eboks`). Then:
+
+```
+./build.sh                      # ad-hoc signed
+SIGN_ID="Apple Development: …" ./build.sh   # signed with your certificate
+```
+
+The app is in `build/PostBud.app`, and `build/PostBud.zip` is ready to share. Signing with a real certificate keeps the Keychain from asking again after each rebuild.
+
+The scheduled check is a launchd agent at `~/Library/LaunchAgents/dk.barbro.postbud.schedule.plist`. `PostBud.app/Contents/MacOS/PostBud --run` runs one check, and `--reschedule` re-registers the agent.
+
+## Credits
+
+The e-Boks and MitID login code comes from [Net-Eboks](https://github.com/dk/Net-Eboks) by Dmitry Karasik, which is bundled in the app under the two-clause FreeBSD licence (see `THIRD-PARTY.md`). The Digital Post interface was worked out with help from [ebox](https://github.com/chime-mu/ebox) and [digitalpost-mcp](https://github.com/kjaerhusm/digitalpost-mcp).
