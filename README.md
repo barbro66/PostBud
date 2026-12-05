@@ -70,3 +70,7 @@ The scheduled check is a launchd agent at `~/Library/LaunchAgents/dk.barbro.post
 ## Credits
 
 The e-Boks and MitID login code comes from [Net-Eboks](https://github.com/dk/Net-Eboks) by Dmitry Karasik, which is bundled in the app under the two-clause FreeBSD licence (see `THIRD-PARTY.md`). The Digital Post interface was worked out with help from [ebox](https://github.com/chime-mu/ebox) and [digitalpost-mcp](https://github.com/kjaerhusm/digitalpost-mcp).
+
+## Licence
+
+PostBud is released under the two-clause BSD licence (see `LICENSE`), the same licence as Net-Eboks.
