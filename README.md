@@ -7,6 +7,8 @@ PostBud is a small Mac app that checks your Danish digital post twice a day (07:
 
 It can also translate letters from Danish into another language.
 
+<img src="docs/screenshot.png" width="520" alt="PostBud's settings window: CPR number, e-Boks mobile password, email delivery, translation into English, and the twice-daily check switched on">
+
 PostBud is unofficial. It uses the same login and interfaces as the e-Boks mobile app, through the open-source [Net-Eboks](https://github.com/dk/Net-Eboks) tool, so it may stop working if e-Boks, Digital Post or MitID change their login.
 
 Download: [PostBud.zip from the latest release](https://github.com/barbro66/PostBud/releases/latest/download/PostBud.zip). There is also a short page at [barbro66.github.io/PostBud](https://barbro66.github.io/PostBud/).
