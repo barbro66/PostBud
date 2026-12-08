@@ -34,6 +34,9 @@ my $DPFILE = "$DIR/digitalpost.json";
 my $DPSEEN = "$DIR/seen-digitalpost.txt";
 my $DPEXPIRED = "$DIR/digitalpost.expired";
 my $DPAPI  = 'https://gateway.digitalpost.dk/apis/v1';
+my $FOLDERS  = "$DIR/folders.tsv";
+my $MAILFAIL = "$DIR/mail-failures";
+my $mail_failed_this_run = 0;
 my $DPFIRST_DAYS = 14;   # first Digital Post run: send letters from the last two weeks
 
 sub log_msg { print strftime('%Y-%m-%d %H:%M:%S ', localtime), @_, "\n" }
@@ -62,10 +65,18 @@ sub deliver {
 	my $date = substr($a{received} || strftime('%Y-%m-%dT', localtime), 0, 10);
 	(my $title = $a{title} // 'post') =~ s{[/:\\]}{-}g;
 	$title = substr($title, 0, 80);
-	my $out = "$STORE/$date $title";
-	my $n = 2;
-	$out = "$STORE/$date $title (" . $n++ . ")" while -e fs($out);
-	make_path(fs($out));
+	# A letter that failed to send is retried at the next check. Reuse the
+	# folder made the first time, so retries don't pile up copies.
+	my $folders = read_folders();
+	my $out = $folders->{$a{id}};
+	my $reused = defined $out && -d fs($out);
+	unless ($reused) {
+		$out = "$STORE/$date $title";
+		my $n = 2;
+		$out = "$STORE/$date $title (" . $n++ . ")" while -e fs($out);
+		make_path(fs($out));
+		add_folder($a{id}, $out);
+	}
 
 	my @files;
 	for (@{ $a{parts} }) {
@@ -73,6 +84,7 @@ sub deliver {
 		next unless defined $body;
 		$fn =~ s{[/:]}{_}g;
 		Encode::_utf8_off($body);
+		if ($reused && -e fs("$out/$fn")) { push @files, "$out/$fn"; next }
 		open my $fh, '>:raw', fs("$out/$fn") or next;
 		print $fh $body;
 		close $fh;
@@ -81,7 +93,19 @@ sub deliver {
 
 	# Optional machine translation by the PostBud app.
 	my $tsubj;
-	if ($ENV{POSTBUD_TRANSLATE} && $ENV{POSTBUD_BIN}) {
+	my $lang = $ENV{POSTBUD_TRANSLATE} // '';
+	if ($reused && length $lang) {
+		# translated before: attach what is there instead of translating again
+		if (opendir my $dh, fs($out)) {
+			for (sort readdir $dh) {
+				my $f = Encode::decode_utf8($_);
+				push @files, "$out/$f" if $f =~ /\(\Q$lang\E\)\.pdf$/;
+			}
+			closedir $dh;
+		}
+		if (open my $sf, '<:utf8', fs("$out/.subject")) { chomp($tsubj = <$sf> // ''); close $sf; undef $tsubj unless length $tsubj }
+	}
+	if (length $lang && $ENV{POSTBUD_BIN} && !grep { /\(\Q$lang\E\)\.pdf$/ } @files) {
 		if (open my $t, '-|', $ENV{POSTBUD_BIN}, '--translate', fs($out), $ENV{POSTBUD_TRANSLATE}, fs($a{title} // '')) {
 			binmode $t, ':utf8';
 			while (my $l = <$t>) {
@@ -93,6 +117,7 @@ sub deliver {
 			}
 			close $t;
 			log_msg("translation failed for $a{id} (status " . ($? >> 8) . ")") if $?;
+			if (defined $tsubj && open my $sf, '>:utf8', fs("$out/.subject")) { print $sf "$tsubj\n"; close $sf }
 		}
 	}
 
@@ -111,18 +136,58 @@ sub deliver {
 		(defined $tsubj ? "Oversat emne / translated subject: $tsubj\n" : "") . "\n" .
 		"Dokumenterne er vedhæftet og gemt i $out\n";
 
-	my $as = "tell application \"Mail\"\n" .
+	# Mail answers within seconds when it is well. If it does not (for
+	# example an alert is waiting), give up after a minute and try again at
+	# the next check, removing the half-made message if Mail lets us.
+	my $as = "with timeout of 60 seconds\ntell application \"Mail\"\n" .
 		"set m to make new outgoing message with properties {subject:" . applescript_str($subject) .
 		", content:" . applescript_str($body) . ", visible:false}\n" .
 		"tell m\nmake new to recipient at end of to recipients with properties {address:" . applescript_str($TO) . "}\n";
 	$as .= "make new attachment with properties {file name:(POSIX file " . applescript_str($_) . ")} at after the last paragraph\n" for @files;
-	$as .= "end tell\ndelay 2\nsend m\nend tell\n";
+	$as .= "end tell\ndelay 2\ntry\nsend m\non error e\ntry\ndelete m\nend try\nerror e\nend try\nend tell\nend timeout\n";
 	open my $osa, '|-', 'sh', '-c', 'exec osascript - >/dev/null' or die "osascript: $!";
 	binmode $osa, ':utf8';
 	print $osa $as;
-	unless (close $osa) { log_msg("mail failed for $a{id}"); return 0 }
+	unless (close $osa) {
+		log_msg("mail failed for $a{id}");
+		mail_failed();
+		return 0;
+	}
+	unlink $MAILFAIL;
 	log_msg("sent: $subject (" . scalar(@files) . " files)");
 	return 1;
+}
+
+# Which folder each letter was saved in, so a retry can reuse it.
+sub read_folders {
+	my %f;
+	if (open my $fh, '<:utf8', $FOLDERS) {
+		while (<$fh>) { chomp; my ($id, $dir) = split /\t/, $_, 2; $f{$id} = $dir if defined $dir }
+		close $fh;
+	}
+	return \%f;
+}
+
+sub add_folder {
+	my ($id, $dir) = @_;
+	open my $fh, '>>:utf8', $FOLDERS or return;
+	print $fh "$id\t$dir\n";
+	close $fh;
+}
+
+# Counts runs in a row in which Mail would not send. After the third, the
+# Mac shows a notification, once a day, so a stuck Mail does not go unnoticed.
+sub mail_failed {
+	return if $mail_failed_this_run++;
+	my ($count, $last) = (0, 0);
+	if (open my $fh, '<', $MAILFAIL) { ($count, $last) = split ' ', (<$fh> // ''); close $fh }
+	$count = ($count // 0) + 1;
+	$last //= 0;
+	if ($count >= 3 && time - $last > 86400) {
+		notify('Mail is not sending your letters. Open Mail and look for a dialog.', 'PostBud could not send');
+		$last = time;
+	}
+	if (open my $fh, '>', $MAILFAIL) { print $fh "$count $last\n"; close $fh }
 }
 
 sub read_seen {
